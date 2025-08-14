@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Sentiment Chatbot</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-image: url("/static/bg.jpg");
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: start;
+            padding: 40px;
+        }
+
+        .container {
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 30px;
+            border-radius: 15px;
+            width: 600px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .chatbox {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        form {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #1db954;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .summary {
+            margin-top: 30px;
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .chart {
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Sentiment Chatbot</h1>
+
+        <div class="chatbox">
+            {% if chat %}
+            {% for speaker, message in chat %}
+            <p><strong>{{ speaker }}:</strong> {{ message }}</p>
+            {% endfor %}
+            {% else %}
+            <p><strong>Bot:</strong> Hi there! What is your name?</p>
+            {% endif %}
+        </div>
+
+        <form method="POST">
+            <input type="text" name="message" placeholder="Type your message..." required>
+            <button type="submit">Send</button>
+            <a href="{{ url_for('reset') }}">
+                <button type="button">Reset</button>
+            </a>
+        </form>
+
+        {% if bot_summary['Positive'] > 0 or bot_summary['Neutral'] > 0 or bot_summary['Negative'] > 0 %}
+        <div class="summary">
+            <h2>Sentiment Summary</h2>
+            <ul>
+                <li>Positive: {{ bot_summary['Positive'] }}</li>
+                <li>Neutral: {{ bot_summary['Neutral'] }}</li>
+                <li>Negative: {{ bot_summary['Negative'] }}</li>
+            </ul>
+
+            <div class="chart">
+                <canvas id="sentimentChart" width="500" height="300"></canvas>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Injecting sentiment data -->
+    <script>
+        const summaryData = JSON.parse('{{ bot_summary | tojson | safe }}');
+    </script>
+
+    <!-- Chart.js rendering logic -->
+    <script>
+        const ctx = document.getElementById('sentimentChart')?.getContext('2d');
+        if (ctx && summaryData) {
+            const data = {
+                labels: ['Positive', 'Neutral', 'Negative'],
+                datasets: [{
+                    label: 'Sentiment Count',
+                    data: [
+                        summaryData.Positive || 0,
+                        summaryData.Neutral || 0,
+                        summaryData.Negative || 0
+                    ],
+                    backgroundColor: ['#1db954', '#aaa', '#ff4c4c'],
+                    borderWidth: 1
+                }]
+            };
+
+            const config = {
+                type: 'bar',
+                data: data,
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            precision: 0
+                        }
+                    }
+                }
+            };
+
+            new Chart(ctx, config);
+        }
+    </script>
+
+</body>
+
+</html>
